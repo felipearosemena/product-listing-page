@@ -6,6 +6,8 @@ Product data comes from the [Fake Store API](https://fakestoreapi.com).
 The API has 20 products in 4 categories.
 The API has no pagination: it ignores `offset` and `page` params, and only `limit` works.
 
+**Recording of the build session:** [watch on Google Drive](https://drive.google.com/file/d/18fFeNjqI5P3yfo4lMgZtQ7T9pXKCN6iU/view?usp=sharing)
+
 ## Run locally
 
 1. Run `npm install`.
