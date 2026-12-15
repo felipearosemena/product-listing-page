@@ -51,7 +51,7 @@ The flow has four parts. Each part has one job.
 **Span model.** A span is a number of columns or `"full"`.
 The span is clamped to the live column count.
 The demo config has a full-width promo banner after row 2.
-It also has a 1-column sponsored ad after row 4.
+Only the banner ships. The span model lets a future type, such as a 1-column ad tile, set `span: 1` in its registry entry with no change to the grid or the layout function.
 
 **Columns.** `lib/grid/columns.ts` is the single source of truth for breakpoints.
 The grid template and the row maths both read it through `useColumnCount`.

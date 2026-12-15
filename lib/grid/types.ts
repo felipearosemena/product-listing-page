@@ -1,6 +1,5 @@
 import type { Product } from "@/lib/types";
 import type { PromoBannerProps } from "@/components/rich/PromoBanner";
-import type { InlineAdProps } from "@/components/rich/InlineAd";
 
 /** Width of a content item: a number of columns, or the whole row. Clamped to the live column count. */
 export type Span = number | "full";
@@ -8,7 +7,6 @@ export type Span = number | "full";
 /** Add a new content type here: its key and its props. The config and registry then type-check against it. */
 export interface ContentPropsMap {
   promoBanner: PromoBannerProps;
-  inlineAd: InlineAdProps;
 }
 
 export type ContentType = keyof ContentPropsMap;
