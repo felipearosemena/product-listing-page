@@ -6,7 +6,7 @@ import { gridContent } from "@/config/gridContent";
 import { buildGridItems } from "@/lib/grid/buildGridItems";
 import { useColumnCount } from "@/lib/hooks/useColumnCount";
 import { useOnEnterView } from "@/lib/hooks/useOnEnterView";
-import { PAGE_SIZE } from "@/lib/constants";
+import { pageLimit } from "@/lib/grid/columns";
 import { useProducts } from "@/lib/hooks/useProducts";
 import type { Category } from "@/lib/types";
 import { resolveSpan } from "./rich/registry";
@@ -35,11 +35,11 @@ export function ProductListing({ categories }: { categories: Category[] }) {
 
   const columns = useColumnCount();
   const { products, data, isPending, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } =
-    useProducts(category);
+    useProducts(category, columns);
   const total = data?.pages[0]?.total ?? 0;
 
   const items = useMemo(
-    () => buildGridItems(products, gridContent, { columns, isComplete: !hasNextPage, resolveSpan }),
+    () => (columns ? buildGridItems(products, gridContent, { columns, isComplete: !hasNextPage, resolveSpan }) : []),
     [products, columns, hasNextPage],
   );
 
@@ -60,7 +60,7 @@ export function ProductListing({ categories }: { categories: Category[] }) {
       </div>
 
       {isPending ? (
-        <SkeletonGrid columns={columns} count={PAGE_SIZE} />
+        <SkeletonGrid />
       ) : isError && !data ? (
         <Message title="Something went wrong loading products.">
           <p className="text-sm text-gray-600">{error.message}</p>
@@ -74,8 +74,13 @@ export function ProductListing({ categories }: { categories: Category[] }) {
         <>
           <ProductGrid
             items={items}
-            columns={columns}
-            footer={isFetchingNextPage && Array.from({ length: PAGE_SIZE }, (_, i) => <SkeletonTile key={`skeleton-${i}`} />)}
+            footer={
+              isFetchingNextPage &&
+              columns &&
+              Array.from({ length: Math.min(pageLimit(products.length, columns), total - products.length) }, (_, i) => (
+                <SkeletonTile key={`skeleton-${i}`} />
+              ))
+            }
           />
           <div ref={sentinelRef} className="flex min-h-12 items-center justify-center text-sm text-gray-600">
             {isFetchNextPageError ? (

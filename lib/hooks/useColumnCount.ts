@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { COLUMN_BREAKPOINTS, DEFAULT_COLUMNS } from "@/lib/grid/columns";
+import { COLUMN_BREAKPOINTS } from "@/lib/grid/columns";
 
 const queries = COLUMN_BREAKPOINTS.map((bp) => `(min-width: ${bp.minWidth}px)`);
 
@@ -19,6 +19,7 @@ function getSnapshot() {
   return columns;
 }
 
-export function useColumnCount() {
-  return useSyncExternalStore(subscribe, getSnapshot, () => DEFAULT_COLUMNS);
+/** The live column count, or null on the server and during hydration, when the width is unknown. */
+export function useColumnCount(): number | null {
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
 }

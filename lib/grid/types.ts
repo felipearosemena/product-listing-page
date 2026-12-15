@@ -25,4 +25,4 @@ export type ContentSlot = {
 
 export type GridItem =
   | { kind: "product"; key: string; product: Product }
-  | { kind: "content"; key: string; slot: ContentSlot; columns: number };
+  | { kind: "content"; key: string; slot: ContentSlot; span: Span };

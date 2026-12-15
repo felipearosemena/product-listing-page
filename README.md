@@ -19,7 +19,7 @@ The API has no pagination: it ignores `offset` and `page` params, and only `limi
 - **Add to Cart.** The button shows brief feedback. There is no cart.
 - **Category filter.** The filter is stored in the URL as `?category=`. You can apply or clear it without a page refresh.
 - **Infinite scroll.** An IntersectionObserver watches a sentinel element at the end of the grid.
-  - The page size is 6.
+  - Each page loads 2 full rows: 8 products on desktop, 6 on tablet, 4 on mobile. After a resize, the next page also completes the partial row.
   - The client dedupes products by `id`.
   - Loading stops when the last product arrives.
 - **Rich content.** A config file controls the promo content in the grid.

@@ -35,16 +35,19 @@ export function buildGridItems(
     // An item that does not fit in the current row wraps to the next row in CSS grid.
     if (used !== 0 && used + width > columns) cells += columns - used;
     cells += width;
-    items.push({ kind: "content", key: `content-${slot.id}`, slot, columns: width });
+    const span: Span = width === columns ? "full" : width;
+    items.push({ kind: "content", key: `content-${slot.id}`, slot, span });
   };
 
   for (const product of products) {
-    // A slot waits until its row is complete AND more products follow it.
+    // A slot goes in as soon as the rows before it are complete.
     while (pending.length && cells >= pending[0].afterRow * columns) place(pending.shift()!);
     items.push({ kind: "product", key: `product-${product.id}`, product });
     cells += 1;
   }
 
-  if (isComplete) pending.forEach(place);
+  // Rows complete exactly at the end of the loaded products: place those slots now.
+  // When every product is loaded, slots whose row never filled go at the end.
+  while (pending.length && (isComplete || cells >= pending[0].afterRow * columns)) place(pending.shift()!);
   return items;
 }
