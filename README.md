@@ -25,7 +25,7 @@ The API has no pagination: it ignores `offset` and `page` params, and only `limi
   - A "Load more products" link is the fallback for screens so tall that the sentinel never leaves the view.
   - Loading stops when the last product arrives.
   - In dev only, the route handler waits 600ms, so the loading state is visible. The upstream data is cached, so pages otherwise return in milliseconds.
-- **Rich content.** A config file controls the promo content in the grid.
+- **Rich content.** A config file controls the promo content in the grid. The banner is a `<section>` labelled by its heading, and its CTA is a link, because it navigates.
 - **States.** The page has loading, empty, and error states. The error state has a retry button.
 
 ## Architecture
@@ -91,9 +91,13 @@ TypeScript checks the config and the registry against `ContentPropsMap`.
 
 ### Issues found and fixed during review
 
+My own testing in the browser found most of these. A review subagent found the last one.
+
 - **Infinite scroll did not fire.** The first `useInView` used a ref object. Its effect ran while the skeleton showed, before the sentinel existed, and never ran again. A browser check caught it ("Showing 6 of 20" after scrolling). The fix is a callback ref, so the observer attaches when the sentinel mounts.
 - **Pages chain-loaded on a tall screen.** The trigger fired each time a fetch ended while the sentinel was still visible, so 3 pages loaded at once. The fix fires only when the sentinel enters the view.
 - **Partial rows and a non-responsive skeleton.** A fixed page size of 6 left gaps in a 4-column grid. The skeleton used inline JS columns, so it showed 4 columns on mobile. The fix sizes pages in rows and moves the grid columns to CSS.
+- **Scope creep.** The agent shipped a demo 1-column ad to show partial-width support. The brief asks only to *support* other types, so I deleted the ad and kept the span model.
+- **Banner CTA was not semantic.** It was a `<span>` styled as a button. It is now a link, because it navigates.
 - **Possible hole in the grid.** An independent review subagent found that a partial-width slot listed before a full-width slot on the same row left empty cells. The fix sorts same-row slots by width, widest first.
 
 ## Known gaps and next steps
