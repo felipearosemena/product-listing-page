@@ -1,17 +1,18 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { gridContent } from "@/config/gridContent";
 import { buildGridItems } from "@/lib/grid/buildGridItems";
 import { useColumnCount } from "@/lib/hooks/useColumnCount";
-import { useInView } from "@/lib/hooks/useInView";
+import { useOnEnterView } from "@/lib/hooks/useOnEnterView";
+import { PAGE_SIZE } from "@/lib/constants";
 import { useProducts } from "@/lib/hooks/useProducts";
 import type { Category } from "@/lib/types";
 import { resolveSpan } from "./rich/registry";
 import { CategoryFilter } from "./CategoryFilter";
 import { ProductGrid } from "./ProductGrid";
-import { ActionButton, Message, SkeletonGrid } from "./States";
+import { ActionButton, Message, SkeletonGrid, SkeletonTile } from "./States";
 
 export function ProductListing({ categories }: { categories: Category[] }) {
   const router = useRouter();
@@ -42,10 +43,10 @@ export function ProductListing({ categories }: { categories: Category[] }) {
     [products, columns, hasNextPage],
   );
 
-  const { ref: sentinelRef, inView } = useInView<HTMLDivElement>();
-  useEffect(() => {
-    if (inView && hasNextPage && !isFetchingNextPage && !isFetchNextPageError) fetchNextPage();
-  }, [inView, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+  const loadMore = useCallback(() => {
+    if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const sentinelRef = useOnEnterView<HTMLDivElement>(loadMore);
 
   return (
     <div className="flex flex-col gap-6">
@@ -59,7 +60,7 @@ export function ProductListing({ categories }: { categories: Category[] }) {
       </div>
 
       {isPending ? (
-        <SkeletonGrid columns={columns} />
+        <SkeletonGrid columns={columns} count={PAGE_SIZE} />
       ) : isError && !data ? (
         <Message title="Something went wrong loading products.">
           <p className="text-sm text-gray-600">{error.message}</p>
@@ -71,16 +72,27 @@ export function ProductListing({ categories }: { categories: Category[] }) {
         </Message>
       ) : (
         <>
-          <ProductGrid items={items} columns={columns} />
+          <ProductGrid
+            items={items}
+            columns={columns}
+            footer={isFetchingNextPage && Array.from({ length: PAGE_SIZE }, (_, i) => <SkeletonTile key={`skeleton-${i}`} />)}
+          />
           <div ref={sentinelRef} className="flex min-h-12 items-center justify-center text-sm text-gray-600">
-            {isFetchingNextPage && <span className="animate-pulse">Loading more products…</span>}
-            {isFetchNextPageError && (
+            {isFetchNextPageError ? (
               <span className="flex items-center gap-3">
                 Could not load more products.
                 <ActionButton onClick={() => fetchNextPage()}>Retry</ActionButton>
               </span>
+            ) : hasNextPage ? (
+              !isFetchingNextPage && (
+                // Fallback for screens tall enough that the sentinel never leaves the view.
+                <button type="button" onClick={loadMore} className="text-gray-700 underline">
+                  Load more products
+                </button>
+              )
+            ) : (
+              <span>You have seen all {total} products.</span>
             )}
-            {!hasNextPage && <span>You have seen all {total} products.</span>}
           </div>
         </>
       )}

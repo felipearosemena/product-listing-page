@@ -6,6 +6,6 @@ export const gridContent: ContentSlot[] = [
     id: "holiday-promo",
     type: "promoBanner",
     afterRow: 2,
-    props: { title: "Holiday Sale", subtitle: "Up to 40% off selected items.", cta: "Shop the sale" },
+    props: { title: "Holiday Sale", subtitle: "Up to 40% off selected items.", cta: { label: "Shop electronics deals", href: "/?category=electronics" } },
   },
 ];

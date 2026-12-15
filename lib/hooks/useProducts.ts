@@ -4,7 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Product, ProductPage } from "@/lib/types";
 
-export const PAGE_SIZE = 6;
+import { PAGE_SIZE } from "@/lib/constants";
 
 async function fetchPage(category: string | undefined, offset: number, signal: AbortSignal): Promise<ProductPage> {
   const params = new URLSearchParams({ offset: String(offset), limit: String(PAGE_SIZE) });
