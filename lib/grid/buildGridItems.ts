@@ -23,12 +23,14 @@ export function buildGridItems(
   slots: ContentSlot[],
   { columns, isComplete, resolveSpan }: BuildOptions,
 ): GridItem[] {
-  const pending = [...slots].sort((a, b) => a.afterRow - b.afterRow);
+  const widthOf = (slot: ContentSlot) => toColumns(slot.span ?? resolveSpan(slot), columns);
+  // Same row: wider slots first, so a partial item never pushes a full-width item down and leaves a hole.
+  const pending = [...slots].sort((a, b) => a.afterRow - b.afterRow || widthOf(b) - widthOf(a));
   const items: GridItem[] = [];
   let cells = 0;
 
   const place = (slot: ContentSlot) => {
-    const width = toColumns(slot.span ?? resolveSpan(slot), columns);
+    const width = widthOf(slot);
     const used = cells % columns;
     // An item that does not fit in the current row wraps to the next row in CSS grid.
     if (used !== 0 && used + width > columns) cells += columns - used;
