@@ -18,10 +18,13 @@ The API has no pagination: it ignores `offset` and `page` params, and only `limi
 - **Product tile.** Each tile shows the image, title, price, and rating.
 - **Add to Cart.** The button shows brief feedback. There is no cart.
 - **Category filter.** The filter is stored in the URL as `?category=`. You can apply or clear it without a page refresh.
-- **Infinite scroll.** An IntersectionObserver watches a sentinel element at the end of the grid.
+- **Infinite scroll.** An IntersectionObserver watches a sentinel element at the end of the grid. It loads a page each time the sentinel enters the view, not again while it stays visible.
   - Each page loads 2 full rows: 8 products on desktop, 6 on tablet, 4 on mobile. After a resize, the next page also completes the partial row.
   - The client dedupes products by `id`.
+  - Skeleton tiles show in the grid while a page loads.
+  - A "Load more products" link is the fallback for screens so tall that the sentinel never leaves the view.
   - Loading stops when the last product arrives.
+  - In dev only, the route handler waits 600ms, so the loading state is visible. The upstream data is cached, so pages otherwise return in milliseconds.
 - **Rich content.** A config file controls the promo content in the grid.
 - **States.** The page has loading, empty, and error states. The error state has a retry button.
 
@@ -43,7 +46,7 @@ The flow has four parts. Each part has one job.
 1. `config/gridContent.ts` lists the content slots. Each slot has an `id`, a `type`, an `afterRow`, an optional `span`, and typed `props`.
 2. `lib/grid/buildGridItems.ts` is a pure function. It merges products and slots into one ordered list.
    - It tracks grid cells, so partial-width items keep the row maths correct.
-   - A slot waits until its row is complete and more products follow.
+   - A slot goes in as soon as the rows before it are complete.
    - If all products are loaded and the row never fills, the slot goes at the end.
 3. `components/ProductGrid.tsx` only renders the items. It holds no insertion logic.
 4. `components/rich/registry.ts` maps each `type` to a component and a default span.
@@ -54,8 +57,10 @@ The demo config has a full-width promo banner after row 2.
 Only the banner ships. The span model lets a future type, such as a 1-column ad tile, set `span: 1` in its registry entry with no change to the grid or the layout function.
 
 **Columns.** `lib/grid/columns.ts` is the single source of truth for breakpoints.
-The grid template and the row maths both read it through `useColumnCount`.
-`useColumnCount` uses `useSyncExternalStore` and `matchMedia`.
+It holds the breakpoints as numbers for the JS row maths and page size, and as Tailwind classes for the CSS grid.
+Tailwind needs literal class names, so the two forms sit side by side and must stay in step.
+The CSS grid and the first-page skeleton are therefore correct before hydration, at every width.
+`useColumnCount` uses `useSyncExternalStore` and `matchMedia`. It returns `null` until hydration ends, and the product query waits for a real value.
 
 ### Add a content type
 
@@ -87,6 +92,8 @@ TypeScript checks the config and the registry against `ContentPropsMap`.
 ### Issues found and fixed during review
 
 - **Infinite scroll did not fire.** The first `useInView` used a ref object. Its effect ran while the skeleton showed, before the sentinel existed, and never ran again. A browser check caught it ("Showing 6 of 20" after scrolling). The fix is a callback ref, so the observer attaches when the sentinel mounts.
+- **Pages chain-loaded on a tall screen.** The trigger fired each time a fetch ended while the sentinel was still visible, so 3 pages loaded at once. The fix fires only when the sentinel enters the view.
+- **Partial rows and a non-responsive skeleton.** A fixed page size of 6 left gaps in a 4-column grid. The skeleton used inline JS columns, so it showed 4 columns on mobile. The fix sizes pages in rows and moves the grid columns to CSS.
 - **Possible hole in the grid.** An independent review subagent found that a partial-width slot listed before a full-width slot on the same row left empty cells. The fix sorts same-row slots by width, widest first.
 
 ## Known gaps and next steps
